@@ -1,7 +1,8 @@
 #include "as5311.h"
 
 AS5311::AS5311(uint8_t chipSelectPin, uint8_t clockPin, uint8_t dataPin)
-    : _chipSelectPin(chipSelectPin),
+    : fieldQuality(FieldQuality::Unavailable),
+      _chipSelectPin(chipSelectPin),
       _clockPin(clockPin),
       _dataPin(dataPin),
       _begun(false),
@@ -74,6 +75,15 @@ bool AS5311::samplePosition() {
     uint32_t frame;
     if (!readRawFrame(frame) || !isFrameValid(frame)) {
         return false;
+    }
+
+    const bool lin = (frame & (1UL << LIN_BIT)) != 0;
+    const bool magInc = (frame & (1UL << MAGINC_BIT)) != 0;
+    const bool magDec = (frame & (1UL << MAGDEC_BIT)) != 0;
+    if (magInc && magDec) {
+        fieldQuality = lin ? FieldQuality::Red : FieldQuality::Yellow;
+    } else {
+        fieldQuality = lin ? FieldQuality::Unavailable : FieldQuality::Green;
     }
 
     const uint16_t rawPosition = static_cast<uint16_t>(
