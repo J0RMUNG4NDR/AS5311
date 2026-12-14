@@ -10,9 +10,10 @@ AS5311::AS5311(uint8_t chipSelectPin, uint8_t clockPin, uint8_t dataPin)
       _lastRawPosition(0),
       _unwrappedRawPosition(0),
       _positionOffsetMm(0.0),
+      _reportedPositionMm(0.0),
       _lastReportedPositionMm(0.0),
       _lastSampleMicros(0),
-      _velocityMillimetersPerSecond(0.0) {}
+      _reportedVelocity(0.0) {}
 
 void AS5311::begin() {
     pinMode(_chipSelectPin, OUTPUT);
@@ -71,7 +72,7 @@ bool AS5311::isFrameValid(uint32_t frame) {
     return (parity & 1U) == 0;
 }
 
-bool AS5311::samplePosition() {
+bool AS5311::update() {
     uint32_t frame;
     if (!readRawFrame(frame) || !isFrameValid(frame)) {
         return false;
@@ -89,16 +90,16 @@ bool AS5311::samplePosition() {
     const uint16_t rawPosition = static_cast<uint16_t>(
         (frame >> POSITION_SHIFT) & (POSITION_COUNTS_PER_PERIOD - 1));
     const uint32_t now = micros();
-    const double millimetersPerCount = 2.0 / POSITION_COUNTS_PER_PERIOD;
 
     if (!_hasPositionSample) {
         _lastRawPosition = rawPosition;
         _unwrappedRawPosition = rawPosition;
-        _lastReportedPositionMm =
-            _unwrappedRawPosition * millimetersPerCount + _positionOffsetMm;
+        _reportedPositionMm =
+            _unwrappedRawPosition * MILLIMETERS_PER_COUNT + _positionOffsetMm;
+        _lastReportedPositionMm = _reportedPositionMm;
         _lastSampleMicros = now;
         _hasPositionSample = true;
-        _velocityMillimetersPerSecond = 0.0;
+        _reportedVelocity = 0.0;
         return true;
     }
 
@@ -113,49 +114,40 @@ bool AS5311::samplePosition() {
     _unwrappedRawPosition += delta;
     _lastRawPosition = rawPosition;
 
-    const double reportedPositionMm =
-        _unwrappedRawPosition * millimetersPerCount + _positionOffsetMm;
+    _reportedPositionMm =
+        _unwrappedRawPosition * MILLIMETERS_PER_COUNT + _positionOffsetMm;
     const uint32_t elapsedMicros = now - _lastSampleMicros;
     if (elapsedMicros > 0) {
-        _velocityMillimetersPerSecond =
-            (reportedPositionMm - _lastReportedPositionMm) * 1000000.0 /
+        _reportedVelocity =
+            (_reportedPositionMm - _lastReportedPositionMm) * 1000000.0 /
             elapsedMicros;
     }
 
-    _lastReportedPositionMm = reportedPositionMm;
+    _lastReportedPositionMm = _reportedPositionMm;
     _lastSampleMicros = now;
-    return true;
-}
 
-bool AS5311::readPosition(double &positionMm) {
-    if (!samplePosition()) {
-        return false;
-    }
-
-    positionMm = _unwrappedRawPosition * (2.0 / POSITION_COUNTS_PER_PERIOD) +
-                 _positionOffsetMm;
     return true;
 }
 
 bool AS5311::setCurrentPosition(double customPositionMm) {
-    if (!samplePosition()) {
+    if (!update()) {
         return false;
     }
 
     _positionOffsetMm =
         customPositionMm -
-        _unwrappedRawPosition * (2.0 / POSITION_COUNTS_PER_PERIOD);
+        _unwrappedRawPosition * MILLIMETERS_PER_COUNT;
+    _reportedPositionMm = customPositionMm;
     _lastReportedPositionMm = customPositionMm;
     _lastSampleMicros = micros();
-    _velocityMillimetersPerSecond = 0.0;
+    _reportedVelocity = 0.0;
     return true;
 }
 
-bool AS5311::readVelocity(double &millimetersPerSecond) {
-    if (!samplePosition()) {
-        return false;
-    }
+double AS5311::position() const {
+    return _reportedPositionMm;
+}
 
-    millimetersPerSecond = _velocityMillimetersPerSecond;
-    return true;
+double AS5311::velocity() const {
+    return _reportedVelocity;
 }
