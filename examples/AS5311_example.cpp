@@ -6,11 +6,11 @@ AS5311 sensor = AS5311(0, 1, 2); // CS, CLK, DATA
 bool sensor_read_successful;
 double position; // position in mm
 double velocity; // velocity in mm/s
-AS5311::FieldQuality quality; // quality of the position reading
+AS5311::FieldQuality quality; // quality of the position reading. If anything but green, reduce the distance between magnet and sensor.
 
 // --- timing
 unsigned long timer;
-unsigned long dt = 10000; // µs. This is probably close to "as fast as possible". So this value can be considered a precaution for stability.
+unsigned long dt = 10000; // µs.
 
 void setup()
 {
