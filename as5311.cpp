@@ -1,7 +1,7 @@
 #include "as5311.h"
 
 AS5311::AS5311(uint8_t chipSelectPin, uint8_t clockPin, uint8_t dataPin)
-    : fieldQuality(FieldQuality::Unavailable),
+    : _fieldQuality(FieldQuality::Unavailable),
       _chipSelectPin(chipSelectPin),
       _clockPin(clockPin),
       _dataPin(dataPin),
@@ -82,9 +82,9 @@ bool AS5311::update() {
     const bool magInc = (frame & (1UL << MAGINC_BIT)) != 0;
     const bool magDec = (frame & (1UL << MAGDEC_BIT)) != 0;
     if (magInc && magDec) {
-        fieldQuality = lin ? FieldQuality::Red : FieldQuality::Yellow;
+        _fieldQuality = lin ? FieldQuality::Red : FieldQuality::Yellow;
     } else {
-        fieldQuality = lin ? FieldQuality::Unavailable : FieldQuality::Green;
+        _fieldQuality = lin ? FieldQuality::Unavailable : FieldQuality::Green;
     }
 
     const uint16_t rawPosition = static_cast<uint16_t>(
@@ -150,4 +150,8 @@ double AS5311::position() const {
 
 double AS5311::velocity() const {
     return _reportedVelocity;
+}
+
+AS5311::FieldQuality AS5311::fieldQuality() const {
+    return _fieldQuality;
 }

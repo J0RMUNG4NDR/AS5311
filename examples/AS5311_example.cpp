@@ -39,7 +39,7 @@ void loop() {
         if (sensor_read_successful) {
             position = sensor.position();
             velocity = sensor.velocity();
-            quality = sensor.fieldQuality;
+            quality = sensor.fieldQuality();
         
             Serial.print("Position [mm]: ");
             Serial.print(position);

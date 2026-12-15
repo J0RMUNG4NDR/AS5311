@@ -8,6 +8,7 @@ class AS5311 {
 public:
     AS5311(uint8_t chipSelectPin, uint8_t clockPin, uint8_t dataPin);   
 
+    // Set pin modes and initialize Clock and Chip Select to be ready to read.
     void begin();
 
     // Samples the sensor and updates internal state. Returns false if the frame was invalid.
@@ -30,8 +31,9 @@ public:
         Green
     };
 
+    // Returns the field quality as read from SSI.
     // Updated after a valid frame is sampled; Unavailable means no valid quality indication.
-    FieldQuality fieldQuality;
+    FieldQuality fieldQuality() const;
 
 private:
     static constexpr uint8_t FRAME_BITS = 18;
@@ -58,6 +60,7 @@ private:
     double _lastReportedPositionMm;
     uint32_t _lastSampleMicros;
     double _reportedVelocity;
+    FieldQuality _fieldQuality;
 
     // Reads all 18 SSI bits, including status and parity bits.
     bool readRawFrame(uint32_t &frame);
