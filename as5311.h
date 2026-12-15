@@ -25,9 +25,9 @@ public:
 
     enum class FieldQuality : uint8_t {
         Unavailable,
-        Green,
+        Red,
         Yellow,
-        Red
+        Green
     };
 
     // Updated after a valid frame is sampled; Unavailable means no valid quality indication.
